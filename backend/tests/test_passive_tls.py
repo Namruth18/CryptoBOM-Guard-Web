@@ -1,8 +1,28 @@
 import scapy.all as scapy
 from scapy.layers.tls.all import TLS, TLSClientHello, TLSServerHello
 from scapy.layers.inet import IP, TCP
+from types import SimpleNamespace
 
 import passive_tls
+
+
+def test_interface_options_prioritize_active_route_and_use_adapter_names():
+    options = passive_tls._interface_options(
+        ["wan", "wifi"],
+        [
+            SimpleNamespace(network_name="wan", name="WAN Miniport", description="IPv6", ip=""),
+            SimpleNamespace(network_name="wifi", name="Wi-Fi", description="Wireless adapter", ip="192.168.1.6"),
+        ],
+        "wifi",
+    )
+
+    assert options[0] == {
+        "name": "wifi",
+        "label": "Wi-Fi | Wireless adapter | 192.168.1.6 | active route",
+        "is_default": True,
+    }
+    assert options[1]["name"] == "wan"
+    assert options[1]["is_default"] is False
 
 
 def test_passive_capture_records_handshake_metadata(monkeypatch):
@@ -69,3 +89,13 @@ def test_passive_scan_turns_observed_algorithms_into_findings(monkeypatch):
     algorithms = {finding["algorithm"] for finding in result["findings"]}
     assert {"ECDH", "AES-128", "X25519"} <= algorithms
     assert result["tls"][0]["location"] == "service.example:443"
+
+
+def test_passive_scan_explains_when_no_handshakes_are_observed(monkeypatch):
+    from scanner_engine import perform_passive_scan
+
+    monkeypatch.setattr(passive_tls, "capture_tls_metadata", lambda interface, duration: [])
+
+    result = perform_passive_scan("test0", 5)
+
+    assert any("No TLS handshakes observed" in warning for warning in result["warnings"])

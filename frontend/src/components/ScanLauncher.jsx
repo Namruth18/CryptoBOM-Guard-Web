@@ -47,8 +47,10 @@ export default function ScanLauncher({ onResult }) {
         if (!res.ok) throw new Error(body.detail || `${res.status} ${res.statusText}`);
         return body;
       });
-      setInterfaces(data.interfaces);
-      if (!captureInterface && data.interfaces.length) setCaptureInterface(data.interfaces[0]);
+      const options = data.interface_options || data.interfaces.map((name) => ({ name, label: name, is_default: false }));
+      setInterfaces(options);
+      const defaultInterface = options.find((iface) => iface.is_default) || options[0];
+      if (!captureInterface && defaultInterface) setCaptureInterface(defaultInterface.name);
     } catch (e) {
       setError(passiveCaptureApi && e instanceof TypeError
         ? "Cannot connect to the local capture helper at 127.0.0.1:8765. Start the backend on your computer and allow this website to access the local network."
@@ -105,7 +107,7 @@ export default function ScanLauncher({ onResult }) {
             <label className="f" htmlFor="capture-interface">Network interface</label>
             <select id="capture-interface" value={captureInterface} onChange={(e) => setCaptureInterface(e.target.value)}>
               <option value="">Select an interface</option>
-              {interfaces.map((name) => <option key={name} value={name}>{name}</option>)}
+              {interfaces.map((iface) => <option key={iface.name} value={iface.name}>{iface.label}</option>)}
             </select>
             <button className="btn ghost" type="button" onClick={loadInterfaces}>Load interfaces</button>
             <label className="f" htmlFor="capture-seconds">Seconds</label>

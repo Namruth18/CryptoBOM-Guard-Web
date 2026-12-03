@@ -39,6 +39,40 @@ def available_interfaces():
     return get_if_list()
 
 
+def _interface_options(interface_names, adapters, active_interface):
+    adapters_by_name = {getattr(adapter, "network_name", ""): adapter for adapter in adapters}
+    options = []
+    for name in interface_names:
+        adapter = adapters_by_name.get(name)
+        parts = []
+        adapter_name = getattr(adapter, "name", "") if adapter else ""
+        description = getattr(adapter, "description", "") if adapter else ""
+        address = getattr(adapter, "ip", "") if adapter else ""
+        if adapter_name:
+            parts.append(adapter_name)
+        if description and description != adapter_name:
+            parts.append(description)
+        if address:
+            parts.append(address)
+        is_default = name == active_interface
+        if is_default:
+            parts.append("active route")
+        options.append({
+            "name": name,
+            "label": " | ".join(parts) or name,
+            "is_default": is_default,
+        })
+    return sorted(options, key=lambda option: not option["is_default"])
+
+
+def available_interface_options():
+    interface_names = available_interfaces()
+    from scapy.all import conf
+
+    active_interface = conf.route.route("1.1.1.1")[0]
+    return _interface_options(interface_names, conf.ifaces.values(), active_interface)
+
+
 def _extension(msg, type_id):
     for ext in getattr(msg, "ext", None) or []:
         if getattr(ext, "type", None) == type_id:

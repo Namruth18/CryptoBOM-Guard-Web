@@ -8,7 +8,7 @@ from fastapi.responses import PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from scanner_engine import perform_scan, perform_passive_scan
-from passive_tls import available_interfaces
+from passive_tls import available_interface_options
 from rules import mark_tier0, summarize, gate_evaluate
 from cbom_builder import build_cbom, validate_cbom, findings_from_cbom
 from remediator import remediate, create_github_pr, create_gitlab_mr
@@ -173,7 +173,8 @@ def _require_local_capture(request: Request):
 def passive_interfaces(request: Request):
     _require_local_capture(request)
     try:
-        return {"interfaces": available_interfaces()}
+        options = available_interface_options()
+        return {"interfaces": [option["name"] for option in options], "interface_options": options}
     except RuntimeError as e:
         raise HTTPException(403 if "disabled" in str(e) else 503, str(e))
 

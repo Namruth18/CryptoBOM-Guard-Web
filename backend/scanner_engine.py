@@ -672,6 +672,9 @@ def perform_passive_scan(interface, duration_seconds):
             algo, key_size = _group_algo(endpoint["group"])
             findings.append(make_finding("tls", location, algo, key_size=key_size,
                                          evidence=f"Passive TLS handshake selected group {endpoint['group']}"))
+    warnings = ["Passive capture observes only traffic visible on the selected interface; TLS 1.3 certificate data is encrypted."]
+    if not tls:
+        warnings.append("No TLS handshakes observed. Select the active interface and generate fresh HTTPS traffic during the capture window.")
     return {"findings": dedupe(findings), "certificates": certificates, "libraries": [], "tls": tls,
-            "warnings": ["Passive capture observes only traffic visible on the selected interface; TLS 1.3 certificate data is encrypted."],
+            "warnings": warnings,
             "files_scanned": 0}
