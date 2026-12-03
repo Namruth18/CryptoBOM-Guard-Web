@@ -14,10 +14,15 @@ from cbom_builder import build_cbom, validate_cbom, findings_from_cbom
 from remediator import remediate, create_github_pr, create_gitlab_mr
 
 app = FastAPI(title="CryptoBOM-Guard", version="1.0.0")
-cors_origins = os.environ.get("CRYPTOBOM_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+cors_origins = os.environ.get(
+    "CRYPTOBOM_CORS_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173,https://cryptobom-guard.onrender.com",
+).split(",")
 cors_origins = [origin.strip() for origin in cors_origins if origin.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=cors_origins,
-                   allow_methods=["*"], allow_headers=["*"])
+                   allow_methods=["*"], allow_headers=["*"], allow_private_network=True)
+
+
 SCANS: "OrderedDict[str, dict]" = OrderedDict()
 GATE_YAML = os.path.join(os.path.dirname(__file__), "..", ".github", "workflows", "cryptobom-gate.yml")
 DB_PATH = os.environ.get("CRYPTOBOM_DB", os.path.join(os.path.dirname(__file__), "cryptobom.sqlite3"))

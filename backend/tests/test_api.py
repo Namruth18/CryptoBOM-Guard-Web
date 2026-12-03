@@ -1,7 +1,7 @@
 import io, os, sys, zipfile, subprocess, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fastapi.testclient import TestClient
-from main import app, SCANS
+from main import app, SCANS, cors_origins
 c = TestClient(app)
 VULN = b'import hashlib\nfrom cryptography.hazmat.primitives.asymmetric import rsa\nhashlib.md5(b"x")\nrsa.generate_private_key(65537, key_size=1024)\n'
 
@@ -52,6 +52,21 @@ def test_errors_and_zip():
     with zipfile.ZipFile(z, "w") as zf: zf.writestr("a/b.py", VULN)
     d = scan(files=[("files", ("proj.zip", z.getvalue()))])
     assert any("proj.zip!/a/b.py" == f["location"] for f in d["findings"])
+
+
+def test_passive_capture_private_network_preflight_requires_allowed_origin():
+    headers = {
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+        "Access-Control-Request-Private-Network": "true",
+    }
+    allowed = c.options("/api/scan/tls/passive", headers={**headers, "Origin": cors_origins[0]})
+    assert allowed.status_code == 200
+    assert allowed.headers["access-control-allow-private-network"] == "true"
+    assert allowed.headers["access-control-allow-origin"] == cors_origins[0]
+
+    denied = c.options("/api/scan/tls/passive", headers={**headers, "Origin": "https://untrusted.example"})
+    assert "access-control-allow-origin" not in denied.headers
 
 
 def test_scan_lookup_survives_memory_eviction():

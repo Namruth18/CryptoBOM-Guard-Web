@@ -1,6 +1,9 @@
 import React, { useRef, useState } from "react";
 import { postForm, postJSON } from "../api.js";
 
+const isLoopbackUi = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+const passiveCaptureApi = isLoopbackUi ? "" : "http://127.0.0.1:8765";
+
 export default function ScanLauncher({ onResult }) {
   const [files, setFiles] = useState([]);
   const [over, setOver] = useState(false);
@@ -39,26 +42,34 @@ export default function ScanLauncher({ onResult }) {
   async function loadInterfaces() {
     setError("");
     try {
-      const data = await fetch("/api/scan/tls/passive/interfaces").then(async (res) => {
+      const data = await fetch(`${passiveCaptureApi}/api/scan/tls/passive/interfaces`).then(async (res) => {
         const body = await res.json();
         if (!res.ok) throw new Error(body.detail || `${res.status} ${res.statusText}`);
         return body;
       });
       setInterfaces(data.interfaces);
       if (!captureInterface && data.interfaces.length) setCaptureInterface(data.interfaces[0]);
-    } catch (e) { setError(e.message); }
+    } catch (e) {
+      setError(passiveCaptureApi && e instanceof TypeError
+        ? "Cannot connect to the local capture helper at 127.0.0.1:8765. Start the backend on your computer and allow this website to access the local network."
+        : e.message);
+    }
   }
 
   async function runPassiveCapture() {
     setError(""); setCaptureBusy(true);
     try {
-      onResult(await postJSON("/api/scan/tls/passive", {
+      onResult(await postJSON(`${passiveCaptureApi}/api/scan/tls/passive`, {
         interface: captureInterface,
         duration_seconds: Number(captureSeconds),
         owner,
         tier0: tier0.split(",").map((x) => x.trim()).filter(Boolean),
       }));
-    } catch (e) { setError(e.message); } finally { setCaptureBusy(false); }
+    } catch (e) {
+      setError(passiveCaptureApi && e instanceof TypeError
+        ? "Cannot connect to the local capture helper at 127.0.0.1:8765. Start the backend on your computer and allow this website to access the local network."
+        : e.message);
+    } finally { setCaptureBusy(false); }
   }
 
   return (
@@ -89,7 +100,7 @@ export default function ScanLauncher({ onResult }) {
           <p className="hint">One host per line or comma-separated. Optional port: <span className="mono">host:8443</span>. The server performs real TLS handshakes and probes legacy versions and weak ciphers.</p>
           <textarea style={{ minHeight: 90 }} aria-label="TLS hosts" placeholder={"payments.yourcompany.com\napi.yourcompany.com:8443"} value={hosts} onChange={(e) => setHosts(e.target.value)} />
           <h3 style={{ marginTop: 16 }}>Passive TLS fingerprinting</h3>
-          <p className="hint">Observes TLS handshakes visible on this computer's interface for up to 60 seconds. Enable with <span className="mono">CRYPTOBOM_ENABLE_PASSIVE_CAPTURE=1</span>; Windows may require Npcap and administrator permission. TLS 1.3 hides certificate details from passive observers.</p>
+          <p className="hint">Observes TLS handshakes visible on your computer's interface for up to 60 seconds. When using the live website, run the local capture helper on your computer. Capture must be enabled with <span className="mono">CRYPTOBOM_ENABLE_PASSIVE_CAPTURE=1</span>; Windows may require Npcap and administrator permission. TLS 1.3 hides certificate details from passive observers.</p>
           <div className="filters">
             <label className="f" htmlFor="capture-interface">Network interface</label>
             <select id="capture-interface" value={captureInterface} onChange={(e) => setCaptureInterface(e.target.value)}>

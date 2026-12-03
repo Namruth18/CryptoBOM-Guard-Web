@@ -39,6 +39,14 @@ Open the **History & Compare** tab to reopen saved scans or compare findings bet
 * `CRYPTOBOM_DB` overrides the SQLite scan database location.
 * `CRYPTOBOM_MAX_UPLOAD_MB` and `CRYPTOBOM_MAX_UPLOADS` control upload limits (128 MB and 50 uploads by default).
 * Passive TLS capture is opt-in: set `CRYPTOBOM_ENABLE_PASSIVE_CAPTURE=1` before starting the backend. On Windows, install Npcap and run with the required capture permissions. The feature captures metadata only, for at most 60 seconds, on the selected interface and ports 443/8443. TLS 1.3 encrypts certificate messages, so passive capture cannot report their certificate chain; use the active TLS probe for certificate details.
+* To use passive capture from the live website, run the backend on the same computer as your browser; the live site sends only passive-capture requests to this loopback service, so traffic is captured from your computer rather than Render. From the `backend` directory, start it with:
+
+  ```powershell
+  $env:CRYPTOBOM_ENABLE_PASSIVE_CAPTURE = "1"
+  uvicorn main:app --host 127.0.0.1 --port 8765
+  ```
+
+  Keep the backend bound to `127.0.0.1`. The default CORS allowlist includes `https://cryptobom-guard.onrender.com`; for a custom live domain, set `CRYPTOBOM_CORS_ORIGINS` to that exact origin before starting the backend. The browser may ask permission for the website to access the local network. The helper is still subject to the same Npcap and capture-permission requirements.
 * Rust source files are parsed with Tree-sitter. GitHub pull requests and GitLab.com merge requests can be created from the remediation page with a provider token.
 
 ## CI gate
