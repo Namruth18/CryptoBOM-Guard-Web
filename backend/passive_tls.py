@@ -86,7 +86,12 @@ def _server_name(hello):
         for item in getattr(ext, "servernames", []) or []:
             name = getattr(item, "servername", b"")
             if name:
-                return name.decode("idna", "replace") if isinstance(name, bytes) else str(name)
+                if isinstance(name, bytes):
+                    try:
+                        return name.decode("idna")
+                    except UnicodeError:
+                        return name.decode("ascii", "replace")
+                return str(name)
     return None
 
 

@@ -25,6 +25,17 @@ def test_interface_options_prioritize_active_route_and_use_adapter_names():
     assert options[1]["is_default"] is False
 
 
+def test_server_name_decoding_handles_valid_and_malformed_idna():
+    def hello(servername):
+        return SimpleNamespace(ext=[SimpleNamespace(
+            type=0,
+            servernames=[SimpleNamespace(servername=servername)],
+        )])
+
+    assert passive_tls._server_name(hello(b"xn--bcher-kva.example")) == "b\u00fccher.example"
+    assert passive_tls._server_name(hello(b"\xff")) == "\ufffd"
+
+
 def test_passive_capture_records_handshake_metadata(monkeypatch):
     monkeypatch.setattr(passive_tls, "available_interfaces", lambda: ["test0"])
     monkeypatch.setenv("CRYPTOBOM_ENABLE_PASSIVE_CAPTURE", "1")
