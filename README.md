@@ -19,6 +19,16 @@ Frontend (Terminal 2):
 
 API docs: http://localhost:8000/docs
 
+## Deploy on Render
+
+1. In Render, choose **New → Blueprint**, connect this GitHub repository, and select the `render.yaml` file.
+2. Deploy the `cryptobom-guard` service. Render builds the frontend and backend into one service, so the website and `/api` endpoints use the same URL.
+3. Keep automatic deploys enabled. Each push to `main` triggers a new deployment.
+
+The VS Code workspace is configured to sync after a successful Git commit. Save your changes, review and commit them in Source Control, then VS Code pushes them to GitHub and Render deploys the new commit. Saving files alone does not publish them.
+
+The free Render service uses temporary disk storage. Scan history in SQLite may be lost when the service restarts or redeploys; use persistent storage if you need history retained.
+
 ## Scan history
 Open the **History & Compare** tab to reopen saved scans or compare findings between two runs. The backend keeps the latest 50 scans in its SQLite database (`backend/cryptobom.sqlite3` by default; override with `CRYPTOBOM_DB`).
 

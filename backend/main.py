@@ -5,6 +5,7 @@ from typing import List, Optional
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from scanner_engine import perform_scan, perform_passive_scan
 from passive_tls import available_interfaces
@@ -364,3 +365,8 @@ class ValReq(BaseModel):
 
 @app.post("/api/cbom/validate")
 def api_validate(r: ValReq): return validate_cbom(r.cbom)
+
+
+FRONTEND_DIST = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend", "dist"))
+if os.path.isdir(FRONTEND_DIST):
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
